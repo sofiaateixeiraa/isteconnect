@@ -22,7 +22,9 @@
   <img src="https://img.shields.io/badge/license-All%20Rights%20Reserved-red" alt="License" />
 </p>
 
-> Final project for the Software Development CTeSP at ISTEC Porto (academic year 2026/2027). Developed as a group project. Not an official ISTEC service (see [Disclaimer](#disclaimer)).
+> Final project for the Advanced Web Applications Project course unit of the Software Development CTeSP at ISTEC Porto (academic year 2026/2027). Developed as a group project.  
+> Work in progress: the platform and this README are still being built.  
+> Not an official ISTEC service (see [Disclaimer](#disclaimer)).
 
 ## Tech stack
 
@@ -53,6 +55,13 @@ ISTEConnect/
 ├── routes/           # web and settings routes
 └── tests/            # automated tests
 ```
+
+## Team
+
+- [Sofia Teixeira](https://github.com/sofiaateixeiraa)
+- [Raquel Azevedo](https://github.com/raquelazevedo2025043)
+- [Carlos Costa](https://github.com/Karlos005)
+- [Diogo Pereira](https://github.com/diogopereira2025136-hue)
 
 ## Acknowledgements
 
