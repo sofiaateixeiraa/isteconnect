@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Coordenacao\DashboardController;
 use App\Http\Controllers\Coordenacao\EmpresaValidacaoController;
+use App\Http\Controllers\PerfilController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -9,14 +10,20 @@ use Inertia\Inertia;
 Route::inertia('/', 'welcome')->name('home');
 
 Route::middleware(['auth', 'verified'])->group(function () {
-    // a coordenação tem o seu próprio dashboard
+    // a coordenação tem o seu próprio dashboard, a não ser que quem também é professor tenha mudado para o perfil de professor
     Route::get('dashboard', function (Request $request) {
-        if ($request->user()?->temRole('coordenacao')) {
+        $user = $request->user();
+        $escolheuProfessor = PerfilController::temOsDoisPerfis($user)
+            && $request->session()->get('perfil') === 'professor';
+
+        if ($user?->temRole('coordenacao') && ! $escolheuProfessor) {
             return to_route('coordenacao.dashboard');
         }
 
         return Inertia::render('dashboard');
     })->name('dashboard');
+
+    Route::put('perfil', [PerfilController::class, 'update'])->name('perfil.update');
 });
 
 Route::middleware(['auth', 'verified', 'role:coordenacao'])
