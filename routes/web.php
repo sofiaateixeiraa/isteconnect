@@ -27,6 +27,7 @@ Route::middleware(['auth', 'verified', 'role:coordenacao'])
         Route::get('empresas', [EmpresaValidacaoController::class, 'index'])->name('empresas.index');
         Route::post('empresas/{empresa}/aprovar', [EmpresaValidacaoController::class, 'aprovar'])->name('empresas.aprovar');
         Route::post('empresas/{empresa}/rejeitar', [EmpresaValidacaoController::class, 'rejeitar'])->name('empresas.rejeitar');
+        Route::post('empresas/{empresa}/reabrir', [EmpresaValidacaoController::class, 'reabrir'])->name('empresas.reabrir');
     });
 
 require __DIR__.'/settings.php';

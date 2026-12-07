@@ -6,6 +6,7 @@ use App\Notifications\DefinirPalavraPasse;
 use App\Notifications\EmpresaAprovada;
 use App\Notifications\EmpresaRejeitada;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -15,8 +16,11 @@ use Illuminate\Support\Facades\Password;
 class Empresa extends Model
 {
     protected $table = 'empresas';
+
     protected $primaryKey = 'user_id';
+
     public $incrementing = false;
+
     public $timestamps = false;
 
     protected $attributes = [
@@ -27,6 +31,7 @@ class Empresa extends Model
     {
         return [
             'data_validacao' => 'datetime',
+            'reenvio_permitido' => 'boolean',
         ];
     }
 
@@ -77,16 +82,39 @@ class Empresa extends Model
         }
     }
 
-    // a justificação é obrigatória (RF13) e é enviada à empresa por email
-    public function rejeitar(User $coordenador, string $justificacao): void
+    // a justificação é obrigatória (RF13) e é enviada à empresa por email;
+    // com $reenvioPermitido a empresa pode corrigir os dados e voltar a pedir a validação
+    public function rejeitar(User $coordenador, string $justificacao, bool $reenvioPermitido = true): void
     {
         $this->forceFill([
             'estado_validacao' => 'rejeitada',
             'justificacao_rejeicao' => $justificacao,
+            'reenvio_permitido' => $reenvioPermitido,
             'validado_por' => $coordenador->id,
             'data_validacao' => now(),
         ])->save();
 
-        $this->user?->notify(new EmpresaRejeitada($justificacao));
+        $this->user?->notify(new EmpresaRejeitada($justificacao, $reenvioPermitido));
+    }
+
+    // volta a pôr uma rejeição definitiva em "Por aprovar", a justificação anterior fica guardada para a coordenação a ver ao lado da empresa
+    public function reabrirValidacao(): void
+    {
+        $this->forceFill([
+            'estado_validacao' => 'pendente',
+            'reenvio_permitido' => true,
+        ])->save();
+    }
+
+    /**
+     * Pendente com uma rejeição anterior: a empresa corrigiu os dados ou a validação foi reaberta.
+     *
+     * @return Attribute<bool, never>
+     */
+    protected function reenviada(): Attribute
+    {
+        return Attribute::get(
+            fn () => $this->estado_validacao === 'pendente' && $this->justificacao_rejeicao !== null,
+        );
     }
 }
