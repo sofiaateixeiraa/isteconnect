@@ -46,13 +46,13 @@ class DatabaseSeeder extends Seeder
     private function criarDados(): void
     {
         // cursos
-        $software = Curso::create(['nome' => 'Desenvolvimento de Software']);
-        $ciberseguranca = Curso::create(['nome' => 'Cibersegurança']);
-        $moveis = Curso::create(['nome' => 'Desenvolvimento para Dispositivos Móveis']);
-        $multimedia = Curso::create(['nome' => 'Desenvolvimento de Produtos Multimédia']);
-        $robotica = Curso::create(['nome' => 'Robótica e Inteligência Artificial']);
-        $gestao = Curso::create(['nome' => 'Informática de Gestão']);
-        $design = Curso::create(['nome' => 'Design e Multimédia']);
+        $software = Curso::create(['sigla' => 'DS', 'nome' => 'Desenvolvimento de Software']);
+        $ciberseguranca = Curso::create(['sigla' => 'CS', 'nome' => 'Cibersegurança']);
+        $moveis = Curso::create(['sigla' => 'DDM', 'nome' => 'Desenvolvimento para Dispositivos Móveis']);
+        $multimedia = Curso::create(['sigla' => 'DPM', 'nome' => 'Desenvolvimento de Produtos Multimédia']);
+        $robotica = Curso::create(['sigla' => 'RIA', 'nome' => 'Robótica e Inteligência Artificial']);
+        $gestao = Curso::create(['sigla' => 'IG', 'nome' => 'Informática de Gestão']);
+        $design = Curso::create(['sigla' => 'DM', 'nome' => 'Design e Multimédia']);
 
         // coordenação e professores
         $helena = $this->criarProfessor('Helena Duarte', 'demo.coordenacao@my.istec.pt', 'Informática', 'professor', 'coordenacao');
@@ -89,7 +89,7 @@ class DatabaseSeeder extends Seeder
         $testes = $this->criarOferta($techNova, $joao, 'Testes de Software', 'Testes e qualidade (QA)', 'presencial', 'publicada', [$software, $gestao]);
         $sistemas = $this->criarOferta($redeSegura, $ines, 'Administração de Redes', 'Redes e infraestruturas', 'presencial', 'publicada', [$ciberseguranca, $software]);
         $suporte = $this->criarOferta($redeSegura, $ines, 'Suporte Técnico', 'Suporte técnico / helpdesk', 'presencial', 'publicada', []);
-        $this->criarOferta($redeSegura, $ines, 'Análise de Segurança', 'Segurança (SOC, auditoria)', 'remoto', 'rascunho', [$ciberseguranca]);
+        $this->criarOferta($redeSegura, $ines, 'Análise de Segurança', 'Segurança (SOC, auditoria)', 'remoto', 'rascunho', [$ciberseguranca], criadaPeloMonitor: true);
 
         // ana: estágio em curso, ao aceitar, o trigger cancela a outra candidatura ativa dela
         $this->criarCandidatura($ana, $suporte, 'submetida', 30);
@@ -196,7 +196,7 @@ class DatabaseSeeder extends Seeder
     /**
      * @param  array<int, Curso>  $cursos
      */
-    private function criarOferta(Empresa $empresa, Monitor $monitor, string $titulo, string $area, string $regime, string $estado, array $cursos): Oferta
+    private function criarOferta(Empresa $empresa, Monitor $monitor, string $titulo, string $area, string $regime, string $estado, array $cursos, bool $criadaPeloMonitor = false): Oferta
     {
         $oferta = $empresa->ofertas()->make([
             'monitor_id' => $monitor->user_id,
@@ -204,15 +204,18 @@ class DatabaseSeeder extends Seeder
             'titulo' => $titulo,
             'descricao' => "Estágio curricular: {$titulo}.",
             'requisitos' => 'Vontade de aprender e trabalho em equipa.',
-            'duracao_semanas' => 12,
+            'data_inicio' => '2027-02-01',
+            'data_fim' => '2027-04-30',
+            'horario' => '9h00 – 17h00, segunda a sexta',
             'localizacao' => $empresa->morada,
             'regime' => $regime,
             'vagas' => 2,
         ]);
         $oferta->estado = $estado;
+        $oferta->criada_por = $criadaPeloMonitor ? $monitor->user_id : $empresa->user_id;
         $oferta->save();
 
-        $oferta->cursos()->sync(array_map(fn(Curso $curso) => $curso->id, $cursos));
+        $oferta->cursos()->sync(array_map(fn (Curso $curso) => $curso->id, $cursos));
 
         return $oferta;
     }

@@ -7,10 +7,11 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['nome'])]
+#[Fillable(['sigla', 'nome'])]
 class Curso extends Model
 {
     protected $table = 'cursos';
+
     public $timestamps = false;
 
     public function alunos(): HasMany
