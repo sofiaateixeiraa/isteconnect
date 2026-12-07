@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 class Estagio extends Model
 {
     protected $table = 'estagios';
+
     public $timestamps = false;
 
     protected function casts(): array
@@ -56,6 +57,12 @@ class Estagio extends Model
     public function observacoes(): HasMany
     {
         return $this->hasMany(Observacao::class, 'estagio_id');
+    }
+
+    // plano de trabalho e relatório final
+    public function documentos(): HasMany
+    {
+        return $this->hasMany(DocumentoEstagio::class, 'estagio_id');
     }
 
     public function avaliacaoEmpresa(): HasOne

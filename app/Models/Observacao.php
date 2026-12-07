@@ -10,7 +10,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class Observacao extends Model
 {
     protected $table = 'observacoes';
-    const UPDATED_AT = null;
 
     public function estagio(): BelongsTo
     {
