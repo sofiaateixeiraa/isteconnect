@@ -13,6 +13,7 @@ class EmpresaRejeitada extends Notification
 {
     public function __construct(
         public string $justificacao,
+        public bool $reenvioPermitido = true,
     ) {}
 
     /**
@@ -25,11 +26,16 @@ class EmpresaRejeitada extends Notification
 
     public function toMail(object $notifiable): MailMessage
     {
-        return (new MailMessage)
+        $mail = (new MailMessage)
             ->subject('Registo da empresa rejeitado')
             ->greeting("Olá {$notifiable->nome},")
             ->line('O registo da tua empresa foi rejeitado pela coordenação pelo seguinte motivo:')
-            ->line($this->justificacao)
-            ->line('Se tiveres dúvidas, contacta a coordenação de estágios do ISTEC.');
+            ->line($this->justificacao);
+
+        $mail->line($this->reenvioPermitido
+            ? 'Podes corrigir os dados na plataforma e voltar a pedir a validação.'
+            : 'Esta rejeição é definitiva.');
+
+        return $mail->line('Se tiveres dúvidas, contacta a coordenação de estágios do ISTEC.');
     }
 }
