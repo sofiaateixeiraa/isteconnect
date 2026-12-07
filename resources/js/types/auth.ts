@@ -11,8 +11,12 @@ export type User = {
     [key: string]: unknown;
 };
 
+export type Perfil = 'coordenacao' | 'professor';
+
 export type Auth = {
     user: User;
+    // só preenchido para quem é coordenação e professor ao mesmo tempo
+    perfil: Perfil | null;
 };
 
 export type TwoFactorSetupData = {

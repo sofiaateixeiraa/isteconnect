@@ -20,8 +20,12 @@ import type { NavItem } from '@/types';
 export function AppSidebar() {
     const { auth } = usePage().props;
 
-    // a coordenação tem o seu próprio início e a página das empresas por aprovar
-    const mainNavItems: NavItem[] = auth.user?.roles?.includes('coordenacao')
+    // a coordenação tem o seu próprio início e a página das empresas por aprovar,
+    // a não ser que quem também é professor tenha mudado para o perfil de professor
+    const verCoordenacao =
+        auth.user?.roles?.includes('coordenacao') &&
+        auth.perfil !== 'professor';
+    const mainNavItems: NavItem[] = verCoordenacao
         ? [
               {
                   title: 'Início',

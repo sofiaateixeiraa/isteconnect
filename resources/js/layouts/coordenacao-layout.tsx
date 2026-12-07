@@ -18,6 +18,7 @@ import {
     DropdownMenuContent,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { PerfilToggle } from '@/components/perfil-toggle';
 import { UserMenuContent } from '@/components/user-menu-content';
 import { useInitials } from '@/hooks/use-initials';
 import { cn } from '@/lib/utils';
@@ -32,7 +33,7 @@ type NavItem = {
     exato?: boolean;
 };
 
-// por agora só o Início e as Empresas têm página; os outros ficam desativados
+// por agora só o Início e as Empresas têm página, os outros ficam desativados
 const navItems: NavItem[] = [
     {
         title: 'Início',
@@ -54,7 +55,7 @@ const configItems: NavItem[] = [
     { title: 'Cursos e áreas', icon: BookOpen },
 ];
 
-// o design da coordenação é só claro: tira o modo escuro enquanto a página está aberta
+// o design da coordenação é só claro, tira o modo escuro enquanto a página está aberta
 function useForcarModoClaro() {
     useLayoutEffect(() => {
         const html = document.documentElement;
@@ -173,6 +174,8 @@ function Topbar() {
             />
 
             <div className="flex items-center gap-4">
+                <PerfilToggle ativo="coordenacao" />
+
                 <button
                     type="button"
                     aria-label="Notificações"
@@ -188,7 +191,8 @@ function Topbar() {
                                 {getInitials(auth.user.nome)}
                             </span>
                             <span className="text-sm font-medium text-[#1F2937]">
-                                {auth.user.nome} · Coordenação
+                                {auth.user.nome}
+                                {auth.perfil === null && ' · Coordenação'}
                             </span>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end" className="min-w-56">
