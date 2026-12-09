@@ -184,6 +184,69 @@ class RegistrationTest extends TestCase
         $this->assertAuthenticatedAs($responsavel);
     }
 
+    public function test_rejeicao_definitiva_avisa_que_nao_ha_reenvio()
+    {
+        Notification::fake();
+
+        [$conta] = $this->registar();
+        $empresa = Empresa::findOrFail($conta->id);
+        $empresa->rejeitar($this->coordenacao(), 'Empresa fora do âmbito.', reenvioPermitido: false);
+
+        $this->assertFalse($empresa->fresh()->reenvio_permitido);
+        Notification::assertSentTo($conta, EmpresaRejeitada::class, fn (EmpresaRejeitada $n) => $n->reenvioPermitido === false);
+    }
+
+    public function test_reabrir_a_validacao_volta_a_por_a_empresa_pendente()
+    {
+        [$conta] = $this->registar();
+        $empresa = Empresa::findOrFail($conta->id);
+        $empresa->rejeitar($this->coordenacao(), 'Morada incompleta.', reenvioPermitido: false);
+
+        $empresa->reabrirValidacao();
+        $empresa->refresh();
+
+        $this->assertSame('pendente', $empresa->estado_validacao);
+        $this->assertTrue($empresa->reenvio_permitido);
+        // a justificação antiga fica para a coordenação a ver
+        $this->assertSame('Morada incompleta.', $empresa->justificacao_rejeicao);
+        $this->assertTrue($empresa->reenviada);
+
+        $this->entrar('geral@tecnoporto.pt')->assertSessionHasErrors([
+            'email' => 'A tua empresa ainda está a aguardar aprovação da coordenação.',
+        ]);
+    }
+
+    public function test_aprovar_depois_de_rejeitar_limpa_a_justificacao()
+    {
+        Notification::fake();
+
+        [$conta] = $this->registar();
+        $empresa = Empresa::findOrFail($conta->id);
+        $coordenador = $this->coordenacao();
+
+        $empresa->rejeitar($coordenador, 'NIF inválido.');
+        $empresa->aprovar($coordenador);
+        $empresa->refresh();
+
+        $this->assertSame('aprovada', $empresa->estado_validacao);
+        $this->assertNull($empresa->justificacao_rejeicao);
+        $this->assertFalse($empresa->reenviada);
+        $this->assertSame($coordenador->id, $empresa->validado_por);
+        $this->assertNotNull($empresa->data_validacao);
+    }
+
+    public function test_empresa_aprovada_entra_com_o_email_em_maiusculas()
+    {
+        Notification::fake();
+
+        [$conta] = $this->registar();
+        Empresa::findOrFail($conta->id)->aprovar($this->coordenacao());
+
+        $this->entrar('GERAL@TECNOPORTO.PT')->assertRedirect(route('dashboard', absolute: false));
+
+        $this->assertAuthenticatedAs($conta);
+    }
+
     public function test_deactivated_user_cannot_log_in()
     {
         $user = User::factory()->desativado()->create();
