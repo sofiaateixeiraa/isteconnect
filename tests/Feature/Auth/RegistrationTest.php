@@ -184,6 +184,69 @@ class RegistrationTest extends TestCase
         $this->assertAuthenticatedAs($responsavel);
     }
 
+    public function test_rejeicao_definitiva_avisa_que_nao_ha_reenvio()
+    {
+        Notification::fake();
+
+        [$conta] = $this->registar();
+        $empresa = Empresa::findOrFail($conta->id);
+        $empresa->rejeitar($this->coordenacao(), 'Empresa fora do âmbito.', reenvioPermitido: false);
+
+        $this->assertFalse($empresa->fresh()->reenvio_permitido);
+        Notification::assertSentTo($conta, EmpresaRejeitada::class, fn (EmpresaRejeitada $n) => $n->reenvioPermitido === false);
+    }
+
+    public function test_reabrir_a_validacao_volta_a_por_a_empresa_pendente()
+    {
+        [$conta] = $this->registar();
+        $empresa = Empresa::findOrFail($conta->id);
+        $empresa->rejeitar($this->coordenacao(), 'Morada incompleta.', reenvioPermitido: false);
+
+        $empresa->reabrirValidacao();
+        $empresa->refresh();
+
+        $this->assertSame('pendente', $empresa->estado_validacao);
+        $this->assertTrue($empresa->reenvio_permitido);
+        // a justificação antiga fica para a coordenação a ver
+        $this->assertSame('Morada incompleta.', $empresa->justificacao_rejeicao);
+        $this->assertTrue($empresa->reenviada);
+
+        $this->entrar('geral@tecnoporto.pt')->assertSessionHasErrors([
+            'email' => 'A tua empresa ainda está a aguardar aprovação da coordenação.',
+        ]);
+    }
+
+    public function test_aprovar_depois_de_rejeitar_limpa_a_justificacao()
+    {
+        Notification::fake();
+
+        [$conta] = $this->registar();
+        $empresa = Empresa::findOrFail($conta->id);
+        $coordenador = $this->coordenacao();
+
+        $empresa->rejeitar($coordenador, 'NIF inválido.');
+        $empresa->aprovar($coordenador);
+        $empresa->refresh();
+
+        $this->assertSame('aprovada', $empresa->estado_validacao);
+        $this->assertNull($empresa->justificacao_rejeicao);
+        $this->assertFalse($empresa->reenviada);
+        $this->assertSame($coordenador->id, $empresa->validado_por);
+        $this->assertNotNull($empresa->data_validacao);
+    }
+
+    public function test_empresa_aprovada_entra_com_o_email_em_maiusculas()
+    {
+        Notification::fake();
+
+        [$conta] = $this->registar();
+        Empresa::findOrFail($conta->id)->aprovar($this->coordenacao());
+
+        $this->entrar('GERAL@TECNOPORTO.PT')->assertRedirect(route('dashboard', absolute: false));
+
+        $this->assertAuthenticatedAs($conta);
+    }
+
     public function test_deactivated_user_cannot_log_in()
     {
         $user = User::factory()->desativado()->create();
@@ -225,5 +288,57 @@ class RegistrationTest extends TestCase
             ->assertSessionHasErrors('responsavel_email');
 
         $this->assertDatabaseMissing('empresas', ['nif' => '500000042']);
+    }
+
+    public function test_campos_obrigatorios_em_falta_sao_recusados()
+    {
+        $this->post(route('register.store'), [])->assertSessionHasErrors([
+            'empresa_nome', 'nif', 'morada', 'area_atividade', 'email', 'password', 'responsavel_nome', 'responsavel_email',
+        ]);
+
+        $this->assertDatabaseCount('users', 0);
+    }
+
+    public function test_nao_se_pode_registar_um_nif_repetido()
+    {
+        $this->registar();
+
+        // o mesmo NIF escrito sem espaços continua a ser o mesmo
+        $this->post(route('register.store'), $this->dados([
+            'nif' => '500000042',
+            'email' => 'outra@empresa.pt',
+            'responsavel_email' => 'outro@empresa.pt',
+        ]))->assertSessionHasErrors(['nif' => 'Já existe uma empresa registada com este NIF.']);
+
+        $this->assertDatabaseCount('empresas', 1);
+    }
+
+    public function test_email_da_empresa_repetido_com_maiusculas_e_recusado()
+    {
+        User::factory()->create(['email' => 'geral@tecnoporto.pt']);
+
+        $this->post(route('register.store'), $this->dados(['email' => 'GERAL@TECNOPORTO.PT']))
+            ->assertSessionHasErrors(['email' => 'Já existe uma conta com este email.']);
+
+        $this->assertDatabaseMissing('empresas', ['nif' => '500000042']);
+    }
+
+    public function test_as_palavras_passe_tem_de_coincidir()
+    {
+        $this->post(route('register.store'), $this->dados(['password_confirmation' => 'outra-coisa']))
+            ->assertSessionHasErrors(['password' => 'As palavras-passe não coincidem.']);
+
+        $this->assertDatabaseMissing('empresas', ['nif' => '500000042']);
+    }
+
+    public function test_o_responsavel_nao_entra_com_a_palavra_passe_da_empresa()
+    {
+        [$conta] = $this->registar();
+        Empresa::findOrFail($conta->id)->aprovar($this->coordenacao());
+
+        // a conta do responsável fica com uma palavra-passe aleatória até ele a definir
+        $this->entrar('ana.silva@tecnoporto.pt')->assertSessionHasErrors(['email' => __('auth.failed')]);
+
+        $this->assertGuest();
     }
 }
