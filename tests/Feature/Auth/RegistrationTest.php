@@ -226,4 +226,56 @@ class RegistrationTest extends TestCase
 
         $this->assertDatabaseMissing('empresas', ['nif' => '500000042']);
     }
+
+    public function test_campos_obrigatorios_em_falta_sao_recusados()
+    {
+        $this->post(route('register.store'), [])->assertSessionHasErrors([
+            'empresa_nome', 'nif', 'morada', 'area_atividade', 'email', 'password', 'responsavel_nome', 'responsavel_email',
+        ]);
+
+        $this->assertDatabaseCount('users', 0);
+    }
+
+    public function test_nao_se_pode_registar_um_nif_repetido()
+    {
+        $this->registar();
+
+        // o mesmo NIF escrito sem espaços continua a ser o mesmo
+        $this->post(route('register.store'), $this->dados([
+            'nif' => '500000042',
+            'email' => 'outra@empresa.pt',
+            'responsavel_email' => 'outro@empresa.pt',
+        ]))->assertSessionHasErrors(['nif' => 'Já existe uma empresa registada com este NIF.']);
+
+        $this->assertDatabaseCount('empresas', 1);
+    }
+
+    public function test_email_da_empresa_repetido_com_maiusculas_e_recusado()
+    {
+        User::factory()->create(['email' => 'geral@tecnoporto.pt']);
+
+        $this->post(route('register.store'), $this->dados(['email' => 'GERAL@TECNOPORTO.PT']))
+            ->assertSessionHasErrors(['email' => 'Já existe uma conta com este email.']);
+
+        $this->assertDatabaseMissing('empresas', ['nif' => '500000042']);
+    }
+
+    public function test_as_palavras_passe_tem_de_coincidir()
+    {
+        $this->post(route('register.store'), $this->dados(['password_confirmation' => 'outra-coisa']))
+            ->assertSessionHasErrors(['password' => 'As palavras-passe não coincidem.']);
+
+        $this->assertDatabaseMissing('empresas', ['nif' => '500000042']);
+    }
+
+    public function test_o_responsavel_nao_entra_com_a_palavra_passe_da_empresa()
+    {
+        [$conta] = $this->registar();
+        Empresa::findOrFail($conta->id)->aprovar($this->coordenacao());
+
+        // a conta do responsável fica com uma palavra-passe aleatória até ele a definir
+        $this->entrar('ana.silva@tecnoporto.pt')->assertSessionHasErrors(['email' => __('auth.failed')]);
+
+        $this->assertGuest();
+    }
 }
