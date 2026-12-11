@@ -23,6 +23,7 @@ import { UserMenuContent } from '@/components/user-menu-content';
 import { useInitials } from '@/hooks/use-initials';
 import { cn } from '@/lib/utils';
 import { dashboard } from '@/routes/coordenacao';
+import { index as cursosAreasIndex } from '@/routes/coordenacao/cursos-areas';
 import { index as empresasIndex } from '@/routes/coordenacao/empresas';
 
 type NavItem = {
@@ -33,7 +34,7 @@ type NavItem = {
     exato?: boolean;
 };
 
-// por agora só o Início e as Empresas têm página, os outros ficam desativados
+// os itens sem href ainda não têm página e ficam desativados
 const navItems: NavItem[] = [
     {
         title: 'Início',
@@ -52,7 +53,7 @@ const navItems: NavItem[] = [
 
 const configItems: NavItem[] = [
     { title: 'Utilizadores', icon: UserCog },
-    { title: 'Cursos e áreas', icon: BookOpen },
+    { title: 'Cursos e áreas', icon: BookOpen, href: cursosAreasIndex().url },
 ];
 
 // o design da coordenação é só claro, tira o modo escuro enquanto a página está aberta
