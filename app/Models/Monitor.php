@@ -15,17 +15,6 @@ class Monitor extends Model
     public $incrementing = false;
     public $timestamps = false;
 
-    protected $attributes = [
-        'ativo' => true,
-    ];
-
-    protected function casts(): array
-    {
-        return [
-            'ativo' => 'boolean',
-        ];
-    }
-
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class, 'user_id');
