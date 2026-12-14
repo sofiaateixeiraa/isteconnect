@@ -17,6 +17,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
 import { index as utilizadoresIndex } from '@/routes/coordenacao/utilizadores';
+import { index as importarIndex } from '@/routes/coordenacao/utilizadores/importar';
 
 type Tipo = 'aluno' | 'professor' | 'coordenacao' | 'monitor';
 
@@ -135,10 +136,19 @@ export default function Utilizadores({
                         </p>
                     </div>
 
-                    <UtilizadorDialog
-                        tipoInicial={tipo === 'monitor' ? 'aluno' : tipo}
-                        cursos={cursos}
-                    />
+                    <div className="flex gap-3">
+                        <Button
+                            asChild
+                            variant="outline"
+                            className={`h-11 ${botaoContorno}`}
+                        >
+                            <Link href={importarIndex()}>Importar CSV</Link>
+                        </Button>
+                        <UtilizadorDialog
+                            tipoInicial={tipo === 'monitor' ? 'aluno' : tipo}
+                            cursos={cursos}
+                        />
+                    </div>
                 </header>
 
                 <nav
