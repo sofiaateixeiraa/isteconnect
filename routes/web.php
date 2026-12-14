@@ -5,6 +5,7 @@ use App\Http\Controllers\Coordenacao\CursoAreaController;
 use App\Http\Controllers\Coordenacao\CursoController;
 use App\Http\Controllers\Coordenacao\DashboardController;
 use App\Http\Controllers\Coordenacao\EmpresaValidacaoController;
+use App\Http\Controllers\Coordenacao\UtilizadorController;
 use App\Http\Controllers\PerfilController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -42,6 +43,8 @@ Route::middleware(['auth', 'verified', 'role:coordenacao'])
         Route::get('cursos-areas', [CursoAreaController::class, 'index'])->name('cursos-areas.index');
         Route::resource('cursos', CursoController::class)->only(['store', 'update', 'destroy']);
         Route::resource('areas', AreaController::class)->only(['store', 'update', 'destroy']);
+
+        Route::get('utilizadores', [UtilizadorController::class, 'index'])->name('utilizadores.index');
     });
 
 require __DIR__.'/settings.php';
