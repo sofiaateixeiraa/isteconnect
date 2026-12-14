@@ -29,6 +29,7 @@ class DefinirPalavraPasse extends Notification
         $url = route('password.reset', [
             'token' => $this->token,
             'email' => $notifiable->getEmailForPasswordReset(),
+            'convite' => 1,
         ]);
 
         $minutos = config('auth.passwords.'.config('auth.defaults.passwords').'.expire');

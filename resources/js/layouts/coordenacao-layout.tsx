@@ -25,6 +25,7 @@ import { cn } from '@/lib/utils';
 import { dashboard } from '@/routes/coordenacao';
 import { index as cursosAreasIndex } from '@/routes/coordenacao/cursos-areas';
 import { index as empresasIndex } from '@/routes/coordenacao/empresas';
+import { index as utilizadoresIndex } from '@/routes/coordenacao/utilizadores';
 
 type NavItem = {
     title: string;
@@ -52,7 +53,7 @@ const navItems: NavItem[] = [
 ];
 
 const configItems: NavItem[] = [
-    { title: 'Utilizadores', icon: UserCog },
+    { title: 'Utilizadores', icon: UserCog, href: utilizadoresIndex().url },
     { title: 'Cursos e áreas', icon: BookOpen, href: cursosAreasIndex().url },
 ];
 

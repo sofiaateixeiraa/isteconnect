@@ -92,7 +92,7 @@ class RegistrationTest extends TestCase
         $this->assertSame('pendente', $empresa->estado_validacao);
         $this->assertSame($responsavel->id, $empresa->responsavel_id);
         $this->assertSame($conta->id, $responsavel->monitor->empresa_id);
-        $this->assertTrue($responsavel->monitor->ativo);
+        $this->assertNull($responsavel->desativado_em);
 
         // ninguém recebe emails enquanto a empresa não for aprovada
         Notification::assertNothingSent();

@@ -20,12 +20,14 @@ class UnicoSemMaiusculas implements ValidationRule
      *
      * @param  literal-string  $tabela
      * @param  literal-string  $coluna
+     * @param  literal-string  $colunaId
      */
     public function __construct(
         private string $tabela,
         private string $coluna,
         private string $mensagem,
         private ?int $ignorarId = null,
+        private string $colunaId = 'id', // a chave da tabela (ex.: alunos usa user_id)
     ) {}
 
     /**
@@ -35,7 +37,7 @@ class UnicoSemMaiusculas implements ValidationRule
     {
         $existe = DB::table($this->tabela)
             ->whereRaw('lower('.$this->coluna.') = ?', [mb_strtolower((string) $value)])
-            ->when($this->ignorarId !== null, fn ($query) => $query->where('id', '!=', $this->ignorarId))
+            ->when($this->ignorarId !== null, fn ($query) => $query->where($this->colunaId, '!=', $this->ignorarId))
             ->exists();
 
         if ($existe) {

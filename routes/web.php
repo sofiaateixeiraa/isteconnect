@@ -5,6 +5,8 @@ use App\Http\Controllers\Coordenacao\CursoAreaController;
 use App\Http\Controllers\Coordenacao\CursoController;
 use App\Http\Controllers\Coordenacao\DashboardController;
 use App\Http\Controllers\Coordenacao\EmpresaValidacaoController;
+use App\Http\Controllers\Coordenacao\ImportacaoAlunosController;
+use App\Http\Controllers\Coordenacao\UtilizadorController;
 use App\Http\Controllers\PerfilController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -42,6 +44,20 @@ Route::middleware(['auth', 'verified', 'role:coordenacao'])
         Route::get('cursos-areas', [CursoAreaController::class, 'index'])->name('cursos-areas.index');
         Route::resource('cursos', CursoController::class)->only(['store', 'update', 'destroy']);
         Route::resource('areas', AreaController::class)->only(['store', 'update', 'destroy']);
+
+        Route::get('utilizadores', [UtilizadorController::class, 'index'])->name('utilizadores.index');
+        Route::post('utilizadores', [UtilizadorController::class, 'store'])->name('utilizadores.store');
+
+        // antes de utilizadores/{utilizador}, para "importar" não ser lido como um utilizador
+        Route::get('utilizadores/importar', [ImportacaoAlunosController::class, 'index'])->name('utilizadores.importar.index');
+        Route::post('utilizadores/importar/verificar', [ImportacaoAlunosController::class, 'verificar'])->name('utilizadores.importar.verificar');
+        Route::post('utilizadores/importar', [ImportacaoAlunosController::class, 'importar'])->name('utilizadores.importar.store');
+        Route::delete('utilizadores/importar', [ImportacaoAlunosController::class, 'limpar'])->name('utilizadores.importar.destroy');
+
+        Route::put('utilizadores/{utilizador}', [UtilizadorController::class, 'update'])->name('utilizadores.update');
+        Route::post('utilizadores/{utilizador}/reenviar-convite', [UtilizadorController::class, 'reenviarConvite'])->name('utilizadores.reenviar-convite');
+        Route::post('utilizadores/{utilizador}/desativar', [UtilizadorController::class, 'desativar'])->name('utilizadores.desativar');
+        Route::post('utilizadores/{utilizador}/reativar', [UtilizadorController::class, 'reativar'])->name('utilizadores.reativar');
     });
 
 require __DIR__.'/settings.php';

@@ -10,13 +10,36 @@ import { update } from '@/routes/password';
 type Props = {
     token: string;
     email: string;
+    // true quando se chega pelo email do convite, false pela recuperação da palavra-passe
+    convite: boolean;
     passwordRules: string;
 };
 
-export default function ResetPassword({ token, email, passwordRules }: Props) {
+const textos = {
+    convite: {
+        titulo: 'Define a tua palavra-passe',
+        descricao:
+            'Escolhe a palavra-passe com que vais entrar no ISTEConnect',
+        botao: 'Definir palavra-passe',
+    },
+    recuperar: {
+        titulo: 'Nova palavra-passe',
+        descricao: 'Escolhe uma nova palavra-passe para a tua conta',
+        botao: 'Guardar palavra-passe',
+    },
+};
+
+export default function ResetPassword({
+    token,
+    email,
+    convite,
+    passwordRules,
+}: Props) {
+    const texto = convite ? textos.convite : textos.recuperar;
+
     return (
         <>
-            <Head title="Reset password" />
+            <Head title={texto.titulo} />
 
             <Form
                 {...update.form()}
@@ -43,14 +66,14 @@ export default function ResetPassword({ token, email, passwordRules }: Props) {
                         </div>
 
                         <div className="grid gap-2">
-                            <Label htmlFor="password">Password</Label>
+                            <Label htmlFor="password">Palavra-passe</Label>
                             <PasswordInput
                                 id="password"
                                 name="password"
                                 autoComplete="new-password"
                                 className="mt-1 block w-full"
                                 autoFocus
-                                placeholder="Password"
+                                placeholder="Palavra-passe"
                                 passwordrules={passwordRules}
                             />
                             <InputError message={errors.password} />
@@ -58,14 +81,14 @@ export default function ResetPassword({ token, email, passwordRules }: Props) {
 
                         <div className="grid gap-2">
                             <Label htmlFor="password_confirmation">
-                                Confirm password
+                                Confirmar palavra-passe
                             </Label>
                             <PasswordInput
                                 id="password_confirmation"
                                 name="password_confirmation"
                                 autoComplete="new-password"
                                 className="mt-1 block w-full"
-                                placeholder="Confirm password"
+                                placeholder="Confirmar palavra-passe"
                                 passwordrules={passwordRules}
                             />
                             <InputError
@@ -81,7 +104,7 @@ export default function ResetPassword({ token, email, passwordRules }: Props) {
                             data-test="reset-password-button"
                         >
                             {processing && <Spinner />}
-                            Reset password
+                            {texto.botao}
                         </Button>
                     </div>
                 )}
@@ -90,7 +113,9 @@ export default function ResetPassword({ token, email, passwordRules }: Props) {
     );
 }
 
-ResetPassword.layout = {
-    title: 'Reset password',
-    description: 'Please enter your new password below',
+// o título e a descrição do layout mudam com o modo (convite ou recuperar)
+ResetPassword.layout = ({ convite }: Props) => {
+    const texto = convite ? textos.convite : textos.recuperar;
+
+    return { title: texto.titulo, description: texto.descricao };
 };

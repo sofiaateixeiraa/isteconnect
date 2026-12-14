@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Notifications\ConviteConta;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -11,6 +12,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\Password;
 use Laravel\Fortify\TwoFactorAuthenticatable;
 
 #[Fillable(['nome', 'email', 'password'])]
@@ -84,6 +86,14 @@ class User extends Authenticatable implements MustVerifyEmail
         }
 
         parent::sendEmailVerificationNotification();
+    }
+
+    /**
+     * Convite para definir a palavra-passe, com um link igual ao da recuperação.
+     */
+    public function enviarConvite(): void
+    {
+        $this->notify(new ConviteConta(Password::broker()->createToken($this)));
     }
 
     public function aluno(): HasOne
