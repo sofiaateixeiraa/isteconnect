@@ -10,6 +10,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -45,6 +46,7 @@ class UtilizadorController extends Controller
                 'convite_pendente' => $user->email_verified_at === null,
                 'numero' => $user->aluno?->numero,
                 'curso' => $user->aluno?->curso?->nome,
+                'curso_id' => $user->aluno?->curso_id,
                 'ano' => $user->aluno?->ano,
                 'departamento' => $user->professor?->departamento,
                 'empresa' => $user->monitor?->empresa?->nome,
@@ -107,5 +109,124 @@ class UtilizadorController extends Controller
         ]);
 
         return to_route('coordenacao.utilizadores.index', ['tipo' => $dados['tipo']]);
+    }
+
+    // o tipo não muda, só os dados; num professor pode-se dar ou tirar a coordenação
+    public function update(UtilizadorRequest $request, User $utilizador): RedirectResponse
+    {
+        $this->garantirGerivel($utilizador);
+
+        $dados = $request->validated();
+        $tirarCoordenacao = $dados['tipo'] === 'professor'
+            && ! ($dados['coordenacao'] ?? false)
+            && $utilizador->temRole('coordenacao');
+
+        // quem tira a coordenação a si próprio deixava de conseguir voltar a esta página
+        if ($tirarCoordenacao && $utilizador->is($request->user())) {
+            throw ValidationException::withMessages([
+                'coordenacao' => 'Não podes tirar a coordenação à tua própria conta.',
+            ]);
+        }
+
+        DB::transaction(function () use ($dados, $utilizador): void {
+            $utilizador->forceFill([
+                'nome' => $dados['nome'],
+                'email' => $dados['email'],
+            ]);
+
+            if ($dados['tipo'] === 'professor') {
+                $roles = array_values(array_diff($utilizador->roles, ['coordenacao']));
+
+                if ($dados['coordenacao'] ?? false) {
+                    $roles[] = 'coordenacao';
+                }
+
+                $utilizador->roles = $roles;
+                $utilizador->professor()->updateOrCreate([], ['departamento' => $dados['departamento'] ?? null]);
+            }
+
+            if ($dados['tipo'] === 'aluno') {
+                $utilizador->aluno()->update([
+                    'numero' => $dados['numero'],
+                    'curso_id' => $dados['curso_id'],
+                    'ano' => $dados['ano'],
+                ]);
+            }
+
+            if ($dados['tipo'] === 'monitor') {
+                $utilizador->monitor()->update(['cargo' => $dados['cargo'] ?? null]);
+            }
+
+            $utilizador->save();
+        });
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => "Conta de {$utilizador->nome} atualizada."]);
+
+        return back();
+    }
+
+    // só para quem ainda não definiu a palavra-passe; o link anterior deixa de funcionar
+    public function reenviarConvite(User $utilizador): RedirectResponse
+    {
+        $this->garantirGerivel($utilizador);
+
+        if (! $utilizador->estaAtivo() || $utilizador->hasVerifiedEmail()) {
+            Inertia::flash('toast', [
+                'type' => 'error',
+                'message' => "Não há convite pendente para {$utilizador->nome}.",
+            ]);
+
+            return back();
+        }
+
+        $utilizador->enviarConvite();
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => "Convite reenviado para {$utilizador->email}."]);
+
+        return back();
+    }
+
+    // os utilizadores nunca se apagam: a conta fica desativada e pode voltar a ser ativada
+    public function desativar(Request $request, User $utilizador): RedirectResponse
+    {
+        $this->garantirGerivel($utilizador);
+
+        if ($utilizador->is($request->user())) {
+            Inertia::flash('toast', ['type' => 'error', 'message' => 'Não podes desativar a tua própria conta.']);
+
+            return back();
+        }
+
+        if ($utilizador->estaAtivo()) {
+            $utilizador->forceFill([
+                'desativado_em' => now(),
+                // o "lembrar-me" deixa de valer
+                'remember_token' => Str::random(60),
+            ])->save();
+
+            // o login já recusa contas desativadas; isto fecha as sessões que estavam abertas
+            DB::table(config('session.table', 'sessions'))->where('user_id', $utilizador->id)->delete();
+        }
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => "A conta de {$utilizador->nome} foi desativada."]);
+
+        return back();
+    }
+
+    public function reativar(User $utilizador): RedirectResponse
+    {
+        $this->garantirGerivel($utilizador);
+
+        $utilizador->forceFill(['desativado_em' => null])->save();
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => "A conta de {$utilizador->nome} foi reativada."]);
+
+        return back();
+    }
+
+    // as contas das empresas gerem-se na página das empresas
+    private function garantirGerivel(User $utilizador): void
+    {
+        abort_if($utilizador->temRole('empresa'), 404);
     }
 }

@@ -46,6 +46,10 @@ Route::middleware(['auth', 'verified', 'role:coordenacao'])
 
         Route::get('utilizadores', [UtilizadorController::class, 'index'])->name('utilizadores.index');
         Route::post('utilizadores', [UtilizadorController::class, 'store'])->name('utilizadores.store');
+        Route::put('utilizadores/{utilizador}', [UtilizadorController::class, 'update'])->name('utilizadores.update');
+        Route::post('utilizadores/{utilizador}/reenviar-convite', [UtilizadorController::class, 'reenviarConvite'])->name('utilizadores.reenviar-convite');
+        Route::post('utilizadores/{utilizador}/desativar', [UtilizadorController::class, 'desativar'])->name('utilizadores.desativar');
+        Route::post('utilizadores/{utilizador}/reativar', [UtilizadorController::class, 'reativar'])->name('utilizadores.reativar');
     });
 
 require __DIR__.'/settings.php';
