@@ -79,6 +79,8 @@ class FortifyServiceProvider extends ServiceProvider
         Fortify::resetPasswordView(fn (Request $request) => Inertia::render('auth/reset-password', [
             'email' => $request->email,
             'token' => $request->route('token'),
+            // a mesma página serve para o convite (?convite=1) e para recuperar a palavra-passe
+            'convite' => $request->boolean('convite'),
             'passwordRules' => Password::defaults()->toPasswordRulesString(),
         ]));
 

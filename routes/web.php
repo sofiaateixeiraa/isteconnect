@@ -45,6 +45,7 @@ Route::middleware(['auth', 'verified', 'role:coordenacao'])
         Route::resource('areas', AreaController::class)->only(['store', 'update', 'destroy']);
 
         Route::get('utilizadores', [UtilizadorController::class, 'index'])->name('utilizadores.index');
+        Route::post('utilizadores', [UtilizadorController::class, 'store'])->name('utilizadores.store');
     });
 
 require __DIR__.'/settings.php';

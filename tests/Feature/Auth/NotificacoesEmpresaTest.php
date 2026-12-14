@@ -54,7 +54,7 @@ class NotificacoesEmpresaTest extends TestCase
 
         $this->assertSame('Define a tua palavra-passe', $mail->subject);
         $this->assertSame(
-            route('password.reset', ['token' => 'token-de-teste', 'email' => 'ana.silva@tecnoporto.pt']),
+            route('password.reset', ['token' => 'token-de-teste', 'email' => 'ana.silva@tecnoporto.pt', 'convite' => 1]),
             $mail->actionUrl,
         );
         $this->assertContains('A empresa Tecnoporto, Lda. foi aprovada pela coordenação e és o monitor responsável.', $mail->introLines);
