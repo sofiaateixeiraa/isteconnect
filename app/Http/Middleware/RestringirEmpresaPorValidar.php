@@ -13,7 +13,7 @@ class RestringirEmpresaPorValidar
      *
      * @var list<string>
      */
-    private const PERMITIDAS = ['empresa.validacao', 'logout'];
+    private const PERMITIDAS = ['empresa.validacao', 'empresa.reenviar', 'logout'];
 
     /**
      * Uma empresa que ainda não foi aprovada só vê a página da validação.

@@ -67,6 +67,7 @@ Route::middleware(['auth', 'role:empresa'])
     ->name('empresa.')
     ->group(function () {
         Route::get('validacao', [ValidacaoController::class, 'show'])->name('validacao');
+        Route::post('validacao/reenviar', [ValidacaoController::class, 'reenviar'])->name('reenviar');
     });
 
 require __DIR__.'/settings.php';
