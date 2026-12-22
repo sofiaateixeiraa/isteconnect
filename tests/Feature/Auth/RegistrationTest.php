@@ -121,7 +121,7 @@ class RegistrationTest extends TestCase
         $this->assertGuest();
     }
 
-    public function test_rejected_empresa_cannot_log_in_and_receives_the_reason_by_email()
+    public function test_rejected_empresa_only_sees_the_validation_page_and_receives_the_reason_by_email()
     {
         Notification::fake();
 
@@ -132,11 +132,10 @@ class RegistrationTest extends TestCase
         Notification::assertSentTo($conta, EmpresaRejeitada::class, fn (EmpresaRejeitada $n) => $n->justificacao === 'NIF inválido.');
         Notification::assertNothingSentTo($responsavel);
 
-        $this->entrar('geral@tecnoporto.pt')->assertSessionHasErrors([
-            'email' => 'O registo da empresa foi rejeitado pela coordenação: NIF inválido.',
-        ]);
+        $this->entrar('geral@tecnoporto.pt')->assertRedirect(route('dashboard', absolute: false));
+        $this->assertAuthenticatedAs($conta);
 
-        $this->assertGuest();
+        $this->get(route('dashboard'))->assertRedirect(route('empresa.validacao'));
     }
 
     public function test_approved_empresa_is_notified_and_can_log_in()

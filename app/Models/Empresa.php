@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Password;
 
 #[Fillable(['nif', 'nome', 'morada', 'telefone', 'area_atividade'])]
@@ -104,6 +105,29 @@ class Empresa extends Model
             'estado_validacao' => 'pendente',
             'reenvio_permitido' => true,
         ])->save();
+    }
+
+    public function podeReenviar(): bool
+    {
+        return $this->estado_validacao === 'rejeitada' && $this->reenvio_permitido;
+    }
+
+    /**
+     * Guarda os dados corrigidos e volta a pôr a empresa em "Por aprovar". A justificação
+     * e a data da rejeição ficam guardadas, a coordenação vê-as ao lado da empresa.
+     *
+     * @param  array<string, string|null>  $dados
+     */
+    public function reenviar(array $dados): void
+    {
+        DB::transaction(function () use ($dados): void {
+            $this->fill($dados);
+            $this->estado_validacao = 'pendente';
+            $this->save();
+
+            // a conta tem o nome da empresa, como no registo
+            $this->user?->update(['nome' => $this->nome]);
+        });
     }
 
     /**

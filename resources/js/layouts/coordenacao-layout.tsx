@@ -12,7 +12,6 @@ import {
     Users,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
-import { useLayoutEffect } from 'react';
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -20,6 +19,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { PerfilToggle } from '@/components/perfil-toggle';
 import { UserMenuContent } from '@/components/user-menu-content';
+import { useForcarModoClaro } from '@/hooks/use-forcar-modo-claro';
 import { useInitials } from '@/hooks/use-initials';
 import { cn } from '@/lib/utils';
 import { dashboard } from '@/routes/coordenacao';
@@ -56,23 +56,6 @@ const configItems: NavItem[] = [
     { title: 'Utilizadores', icon: UserCog, href: utilizadoresIndex().url },
     { title: 'Cursos e áreas', icon: BookOpen, href: cursosAreasIndex().url },
 ];
-
-// o design da coordenação é só claro, tira o modo escuro enquanto a página está aberta
-function useForcarModoClaro() {
-    useLayoutEffect(() => {
-        const html = document.documentElement;
-        const estavaEscuro = html.classList.contains('dark');
-        const colorScheme = html.style.colorScheme;
-
-        html.classList.remove('dark');
-        html.style.colorScheme = 'light';
-
-        return () => {
-            html.classList.toggle('dark', estavaEscuro);
-            html.style.colorScheme = colorScheme;
-        };
-    }, []);
-}
 
 export default function CoordenacaoLayout({
     children,
