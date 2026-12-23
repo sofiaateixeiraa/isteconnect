@@ -58,6 +58,12 @@ class Empresa extends Model
         return $this->hasMany(Monitor::class, 'empresa_id');
     }
 
+    // os monitores com a conta ativa, os únicos que podem ficar com uma oferta
+    public function monitoresAtivos(): HasMany
+    {
+        return $this->monitores()->whereHas('user', fn ($query) => $query->whereNull('desativado_em'));
+    }
+
     public function ofertas(): HasMany
     {
         return $this->hasMany(Oferta::class, 'empresa_id');
