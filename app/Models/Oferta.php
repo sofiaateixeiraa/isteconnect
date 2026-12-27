@@ -11,6 +11,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 #[Fillable(['monitor_id', 'area_id', 'titulo', 'descricao', 'requisitos', 'data_inicio', 'data_fim', 'horario', 'localizacao', 'regime', 'vagas'])]
 class Oferta extends Model
 {
+    public const REGIMES = ['presencial', 'remoto', 'hibrido'];
+
     protected $table = 'ofertas';
 
     protected $attributes = [
@@ -66,5 +68,31 @@ class Oferta extends Model
     public function candidaturas(): HasMany
     {
         return $this->hasMany(Candidatura::class, 'oferta_id');
+    }
+
+    // aceites pela empresa e pelo aluno: cada uma ocupa uma vaga
+    public function candidaturasAceites(): HasMany
+    {
+        return $this->candidaturas()->where('estado', 'aceite');
+    }
+
+    public function vagasOcupadas(): int
+    {
+        return $this->candidaturasAceites()->count();
+    }
+
+    public function podeSerEditada(): bool
+    {
+        return in_array($this->estado, ['rascunho', 'publicada'], true);
+    }
+
+    public function publicar(): void
+    {
+        $this->forceFill(['estado' => 'publicada'])->save();
+    }
+
+    public function encerrar(): void
+    {
+        $this->forceFill(['estado' => 'encerrada'])->save();
     }
 }
