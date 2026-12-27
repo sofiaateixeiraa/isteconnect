@@ -55,12 +55,9 @@ class User extends Authenticatable implements MustVerifyEmail
         if ($this->temRole('empresa')) {
             $empresa = $this->empresa;
 
+            // a rejeitada entra, mas só vê a página da validação (ver empresaPorValidar)
             if ($empresa?->estado_validacao === 'pendente') {
                 return 'A tua empresa ainda está a aguardar aprovação da coordenação.';
-            }
-
-            if ($empresa?->estado_validacao === 'rejeitada') {
-                return 'O registo da empresa foi rejeitado pela coordenação: '.$empresa->justificacao_rejeicao;
             }
         }
 
@@ -76,12 +73,28 @@ class User extends Authenticatable implements MustVerifyEmail
     }
 
     /**
+     * A empresa desta conta, se ainda não foi aprovada. Enquanto não for,
+     * a conta só tem acesso à página da validação.
+     */
+    public function empresaPorValidar(): ?Empresa
+    {
+        if (! $this->temRole('empresa')) {
+            return null;
+        }
+
+        $empresa = $this->empresa;
+
+        return $empresa && $empresa->estado_validacao !== 'aprovada' ? $empresa : null;
+    }
+
+    /**
      * Quem ainda não pode entrar não recebe o email de verificação,
-     * porque o link só funciona com sessão iniciada.
+     * porque o link só funciona com sessão iniciada. A empresa por aprovar
+     * também não, só o recebe no primeiro login depois da aprovação.
      */
     public function sendEmailVerificationNotification(): void
     {
-        if ($this->motivoBloqueio() !== null) {
+        if ($this->motivoBloqueio() !== null || $this->empresaPorValidar() !== null) {
             return;
         }
 

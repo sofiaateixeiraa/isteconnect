@@ -48,7 +48,7 @@ class FortifyServiceProvider extends ServiceProvider
         Fortify::resetUserPasswordsUsing(ResetUserPassword::class);
         Fortify::createUsersUsing(CreateNewUser::class);
 
-        // empresas por aprovar, rejeitadas e contas desativadas não entram
+        // empresas por aprovar e contas desativadas não entram
         Fortify::authenticateUsing(function (Request $request): ?User {
             $user = User::query()
                 ->whereRaw('lower(email) = ?', [Str::lower((string) $request->input(Fortify::username()))])

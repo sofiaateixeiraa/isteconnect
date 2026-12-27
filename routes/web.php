@@ -7,6 +7,7 @@ use App\Http\Controllers\Coordenacao\DashboardController;
 use App\Http\Controllers\Coordenacao\EmpresaValidacaoController;
 use App\Http\Controllers\Coordenacao\ImportacaoAlunosController;
 use App\Http\Controllers\Coordenacao\UtilizadorController;
+use App\Http\Controllers\Empresa\ValidacaoController;
 use App\Http\Controllers\PerfilController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -58,6 +59,15 @@ Route::middleware(['auth', 'verified', 'role:coordenacao'])
         Route::post('utilizadores/{utilizador}/reenviar-convite', [UtilizadorController::class, 'reenviarConvite'])->name('utilizadores.reenviar-convite');
         Route::post('utilizadores/{utilizador}/desativar', [UtilizadorController::class, 'desativar'])->name('utilizadores.desativar');
         Route::post('utilizadores/{utilizador}/reativar', [UtilizadorController::class, 'reativar'])->name('utilizadores.reativar');
+    });
+
+// sem 'verified': a empresa só recebe o email de verificação depois de ser aprovada
+Route::middleware(['auth', 'role:empresa'])
+    ->prefix('empresa')
+    ->name('empresa.')
+    ->group(function () {
+        Route::get('validacao', [ValidacaoController::class, 'show'])->name('validacao');
+        Route::post('validacao/reenviar', [ValidacaoController::class, 'reenviar'])->name('reenviar');
     });
 
 require __DIR__.'/settings.php';
