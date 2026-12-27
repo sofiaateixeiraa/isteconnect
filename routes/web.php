@@ -7,6 +7,8 @@ use App\Http\Controllers\Coordenacao\DashboardController;
 use App\Http\Controllers\Coordenacao\EmpresaValidacaoController;
 use App\Http\Controllers\Coordenacao\ImportacaoAlunosController;
 use App\Http\Controllers\Coordenacao\UtilizadorController;
+use App\Http\Controllers\Empresa\DashboardController as EmpresaDashboardController;
+use App\Http\Controllers\Empresa\OfertaController;
 use App\Http\Controllers\Empresa\ValidacaoController;
 use App\Http\Controllers\PerfilController;
 use Illuminate\Http\Request;
@@ -24,6 +26,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         if ($user?->temRole('coordenacao') && ! $escolheuProfessor) {
             return to_route('coordenacao.dashboard');
+        }
+
+        // e a empresa também
+        if ($user?->temRole('empresa')) {
+            return to_route('empresa.dashboard');
         }
 
         return Inertia::render('dashboard');
@@ -68,6 +75,23 @@ Route::middleware(['auth', 'role:empresa'])
     ->group(function () {
         Route::get('validacao', [ValidacaoController::class, 'show'])->name('validacao');
         Route::post('validacao/reenviar', [ValidacaoController::class, 'reenviar'])->name('reenviar');
+    });
+
+// a empresa já aprovada (as outras ficam na página da validação, ver RestringirEmpresaPorValidar)
+Route::middleware(['auth', 'verified', 'role:empresa'])
+    ->prefix('empresa')
+    ->name('empresa.')
+    ->group(function () {
+        Route::get('/', [EmpresaDashboardController::class, 'index'])->name('dashboard');
+
+        Route::get('ofertas', [OfertaController::class, 'index'])->name('ofertas.index');
+        Route::get('ofertas/criar', [OfertaController::class, 'create'])->name('ofertas.create');
+        Route::post('ofertas', [OfertaController::class, 'store'])->name('ofertas.store');
+        Route::get('ofertas/{oferta}/editar', [OfertaController::class, 'edit'])->name('ofertas.edit');
+        Route::put('ofertas/{oferta}', [OfertaController::class, 'update'])->name('ofertas.update');
+        Route::delete('ofertas/{oferta}', [OfertaController::class, 'destroy'])->name('ofertas.destroy');
+        Route::post('ofertas/{oferta}/publicar', [OfertaController::class, 'publicar'])->name('ofertas.publicar');
+        Route::post('ofertas/{oferta}/encerrar', [OfertaController::class, 'encerrar'])->name('ofertas.encerrar');
     });
 
 require __DIR__.'/settings.php';
