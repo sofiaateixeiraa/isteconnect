@@ -24,18 +24,26 @@ import { useForcarModoClaro } from '@/hooks/use-forcar-modo-claro';
 import { useInitials } from '@/hooks/use-initials';
 import { cn } from '@/lib/utils';
 import { logout } from '@/routes';
-import { validacao } from '@/routes/empresa';
+import { dashboard, validacao } from '@/routes/empresa';
+import { index as ofertasIndex } from '@/routes/empresa/ofertas';
 
 type NavItem = {
     title: string;
     icon: LucideIcon;
     href?: string;
+    // o Início só fica ativo na própria página, os outros também nas subpáginas
+    exato?: boolean;
 };
 
-// enquanto a empresa não for aprovada só o Início (a validação) tem página
+// os itens sem href ainda não têm página e ficam desativados
 const navItems: NavItem[] = [
-    { title: 'Início', icon: LayoutDashboard, href: validacao().url },
-    { title: 'Ofertas', icon: Briefcase },
+    {
+        title: 'Início',
+        icon: LayoutDashboard,
+        href: dashboard().url,
+        exato: true,
+    },
+    { title: 'Ofertas', icon: Briefcase, href: ofertasIndex().url },
     { title: 'Candidaturas', icon: Inbox },
     { title: 'Estagiários', icon: GraduationCap },
     { title: 'Equipa', icon: Users },
@@ -43,6 +51,12 @@ const navItems: NavItem[] = [
     { title: 'Mensagens', icon: MessageSquare },
     { title: 'Notificações', icon: Bell },
 ];
+
+// enquanto a empresa não for aprovada só o Início (a validação) tem página
+const navItemsPorValidar: NavItem[] = navItems.map((item) => ({
+    ...item,
+    href: item.title === 'Início' ? validacao().url : undefined,
+}));
 
 export default function EmpresaLayout({
     children,
@@ -64,12 +78,17 @@ export default function EmpresaLayout({
 }
 
 function Sidebar() {
-    const { url } = usePage();
+    const { url, component } = usePage();
     const caminho = url.split('?')[0];
+    const porValidar = component === 'empresa/validacao';
+    const itens = porValidar ? navItemsPorValidar : navItems;
 
     return (
         <aside className="hidden w-60 shrink-0 flex-col bg-[#0B3157] md:flex">
-            <Link href={validacao()} className="block px-6 pt-8 pb-10">
+            <Link
+                href={porValidar ? validacao() : dashboard()}
+                className="block px-6 pt-8 pb-10"
+            >
                 <img
                     src="/images/logo-dark.png"
                     alt="ISTEConnect, Portal de Estágios"
@@ -78,8 +97,12 @@ function Sidebar() {
             </Link>
 
             <nav className="flex flex-col gap-1 px-4">
-                {navItems.map((item) => {
-                    const ativo = item.href === caminho;
+                {itens.map((item) => {
+                    const ativo =
+                        !!item.href &&
+                        (item.exato
+                            ? caminho === item.href
+                            : caminho.startsWith(item.href));
                     const Icone = item.icon;
                     const conteudo = (
                         <>
@@ -108,7 +131,11 @@ function Sidebar() {
                     ) : (
                         <span
                             key={item.title}
-                            title="Disponível depois de a conta ser aprovada"
+                            title={
+                                porValidar
+                                    ? 'Disponível depois de a conta ser aprovada'
+                                    : 'Brevemente'
+                            }
                             aria-disabled
                             className="flex cursor-not-allowed items-center gap-3 rounded-md px-3 py-2.5 text-sm text-white opacity-50"
                         >
